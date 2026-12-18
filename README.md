@@ -20,3 +20,6 @@ npm start
 npm run build
 ```
 Gotov portable `.exe` se kreira u `dist/` folderu.
+
+## Credits
+Shout out za sinišu za originalnu ideju
