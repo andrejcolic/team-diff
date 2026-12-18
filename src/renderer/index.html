@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Team Diff — LoL Custom Balancer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div>
+        <h1>TEAM DIFF</h1>
+        <p class="subtitle">LoL Custom Lobby Balancer &amp; Random Role Generator</p>
+      </div>
+      <div class="header-actions">
+        <button id="demoBtn" class="btn btn-ghost" title="Popuni primerom od 10 igrača">Primer (10)</button>
+        <button id="clearBtn" class="btn btn-ghost">Obriši sve</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="panel left-panel">
+        <div id="dropzone" class="dropzone" tabindex="0">
+          <input type="file" id="fileInput" accept="image/*" hidden />
+          <div id="dropPrompt" class="drop-prompt">
+            <div class="drop-icon">📷</div>
+            <div class="drop-title">Nalepi screenshot (Ctrl+V) ili prevuci sliku ovde</div>
+            <div class="drop-hint">ili klikni da izabereš fajl</div>
+          </div>
+          <img id="previewImg" class="preview-img hidden" alt="Lobby screenshot" />
+        </div>
+
+        <div id="statusBar" class="status-bar">Spreman — nalepi screenshot lobija ili unesi igrače.</div>
+
+        <div class="players-header">
+          <h2>Igrači (10)</h2>
+          <span class="hint">Možeš ručno ispraviti ime ili rank</span>
+        </div>
+
+        <div id="playersList" class="players-list"></div>
+      </section>
+
+      <section class="panel right-panel">
+        <div class="results-header">
+          <h2>Matchup-ovi &amp; Role</h2>
+          <div class="results-actions">
+            <button id="generateBtn" class="btn btn-primary">Generiši timove</button>
+            <button id="copyBtn" class="btn btn-secondary" disabled>Kopiraj za chat</button>
+          </div>
+        </div>
+
+        <div id="teamsContainer" class="teams-container">
+          <div class="empty-state">
+            <p>Ubaci screenshot lobija i klikni <strong>Generiši timove</strong>.</p>
+            <p class="small">Igrači se poređaju po ranku u 5 parova, parovi nikad nisu u istom timu, timovi se nasumično balansiraju i svaki par dobija random rolu.</p>
+          </div>
+        </div>
+
+        <div id="scoreSummary" class="score-summary hidden"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
