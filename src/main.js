@@ -3,29 +3,37 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
-const { createWorker } = require('tesseract.js');
+const { createWorker, PSM } = require('tesseract.js');
 const { RANKS, generateMatchups, formatForChat } = require('./balancer');
-const { parseOcrText, parseLobbyStrips } = require('./ocrParser');
+const { parseOcrText, parseLobbyStrips, cleanPlayerName, extractRankAnchorsFromLines } = require('./ocrParser');
 
 let mainWindow = null;
 let ocrWorker = null;
 
 function ensureTrainedDataCache() {
   const cacheDir = path.join(os.tmpdir(), 'team-diff-tesscache');
-  const cachedFile = path.join(cacheDir, 'eng.traineddata');
-  if (!fs.existsSync(cachedFile)) {
-    fs.mkdirSync(cacheDir, { recursive: true });
-    const { langPath } = require('@tesseract.js-data/eng');
-    const unpackedPath = langPath.replace(/app\.asar(?!\.unpacked)/, 'app.asar.unpacked');
-    const gzData = fs.readFileSync(path.join(unpackedPath, 'eng.traineddata.gz'));
-    fs.writeFileSync(cachedFile, zlib.gunzipSync(gzData));
+  fs.mkdirSync(cacheDir, { recursive: true });
+
+  const langs = [
+    { code: 'eng', pkg: '@tesseract.js-data/eng' },
+    { code: 'nor', pkg: '@tesseract.js-data/nor' },
+  ];
+
+  for (const { code, pkg } of langs) {
+    const cachedFile = path.join(cacheDir, `${code}.traineddata`);
+    if (!fs.existsSync(cachedFile)) {
+      const { langPath } = require(pkg);
+      const unpackedPath = langPath.replace(/app\.asar(?!\.unpacked)/, 'app.asar.unpacked');
+      const gzData = fs.readFileSync(path.join(unpackedPath, `${code}.traineddata.gz`));
+      fs.writeFileSync(cachedFile, zlib.gunzipSync(gzData));
+    }
   }
   return cacheDir;
 }
 
 async function getOcrWorker() {
   if (ocrWorker) return ocrWorker;
-  ocrWorker = await createWorker('eng', 1, {
+  ocrWorker = await createWorker('eng+nor', 1, {
     cachePath: ensureTrainedDataCache(),
     cacheMethod: 'readOnly',
   });
@@ -39,6 +47,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 650,
     backgroundColor: '#091428',
+    icon: path.join(__dirname, '..', 'build', 'icon.ico'),
     title: 'Team Diff — LoL Custom Balancer',
     autoHideMenuBar: true,
     webPreferences: {
@@ -87,14 +96,31 @@ ipcMain.handle('ocr:recognize', async (_event, imageDataUrl) => {
   return { rawText: text, players };
 });
 
-ipcMain.handle('ocr:recognizeLobby', async (_event, strips) => {
+ipcMain.handle('ocr:recognizeRankAnchors', async (_event, { rankStrips, scale }) => {
   const worker = await getOcrWorker();
-  const t1Names = (await worker.recognize(dataUrlToBuffer(strips.t1Names))).data.text;
-  const t1Ranks = (await worker.recognize(dataUrlToBuffer(strips.t1Ranks))).data.text;
-  const t2Names = (await worker.recognize(dataUrlToBuffer(strips.t2Names))).data.text;
-  const t2Ranks = (await worker.recognize(dataUrlToBuffer(strips.t2Ranks))).data.text;
-  const players = parseLobbyStrips({ t1Names, t1Ranks, t2Names, t2Ranks });
-  return { players };
+  await worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO });
+  const results = [];
+  for (const dataUrl of rankStrips) {
+    const {
+      data: { lines },
+    } = await worker.recognize(dataUrlToBuffer(dataUrl));
+    results.push(extractRankAnchorsFromLines(lines, scale));
+  }
+  return results;
+});
+
+ipcMain.handle('ocr:recognizeNames', async (_event, nameDataUrls) => {
+  const worker = await getOcrWorker();
+  await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_LINE });
+  const names = [];
+  for (const dataUrl of nameDataUrls) {
+    const {
+      data: { text },
+    } = await worker.recognize(dataUrlToBuffer(dataUrl));
+    names.push(cleanPlayerName(text || ''));
+  }
+  await worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO });
+  return names;
 });
 
 ipcMain.handle('app:generate', (_event, players) => {

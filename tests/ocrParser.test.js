@@ -1,6 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { parseOcrText, parseLobbyStrips } = require('../src/ocrParser');
+const { parseOcrText, parseLobbyStrips, cleanPlayerName } = require('../src/ocrParser');
 
 describe('parseOcrText', () => {
   it('extracts inline name + rank pairs and ignores lobby UI noise', () => {
@@ -57,5 +57,12 @@ describe('parseOcrText', () => {
     assert.deepEqual(players[7], { name: 'JoNieRv', rank: 'Gold III' });
     assert.deepEqual(players[8], { name: 'JeDeMpApUCE', rank: 'Diamond IV' });
     assert.deepEqual(players[9], { name: 'Mangulica', rank: 'Diamond I' });
+  });
+
+  it('cleans icon/level artifacts while preserving Nordic special characters', () => {
+    assert.equal(cleanPlayerName('| Bishøp'), 'Bishøp');
+    assert.equal(cleanPlayerName('| MM wizard'), 'wizard');
+    assert.equal(cleanPlayerName('416 A) JeDeMpApUCE'), 'JeDeMpApUCE');
+    assert.equal(cleanPlayerName('> JoNieRv'), 'JoNieRv');
   });
 });

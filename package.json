@@ -1,6 +1,6 @@
 {
   "name": "team-diff",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "LoL Custom Game Lobby Screenshot Team & Role Balancer",
   "main": "src/main.js",
   "scripts": {
@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/nor": "^1.0.0",
     "tesseract.js": "^5.1.1"
   },
   "devDependencies": {
@@ -25,16 +26,19 @@
     },
     "files": [
       "src/**/*",
+      "build/icon.ico",
       "package.json"
     ],
     "win": {
       "target": "portable",
+      "icon": "build/icon.ico",
       "signAndEditExecutable": false
     },
     "asarUnpack": [
       "node_modules/tesseract.js/**/*",
       "node_modules/tesseract.js-core/**/*",
-      "node_modules/@tesseract.js-data/eng/**/*"
+      "node_modules/@tesseract.js-data/eng/**/*",
+      "node_modules/@tesseract.js-data/nor/**/*"
     ]
   }
 }

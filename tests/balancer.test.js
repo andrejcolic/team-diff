@@ -16,9 +16,13 @@ describe('parseRank', () => {
   it('handles common OCR typos and shorthand', () => {
     assert.equal(parseRank('G0ld ll').label, 'Gold II');
     assert.equal(parseRank('Plat 3').label, 'Platinum III');
+    assert.equal(parseRank('d4').label, 'Diamond IV');
     assert.equal(parseRank('D1').label, 'Diamond I');
     assert.equal(parseRank('E4').label, 'Emerald IV');
+    assert.equal(parseRank('m').label, 'Master');
     assert.equal(parseRank('GM').label, 'Grandmaster');
+    assert.equal(parseRank('c').label, 'Challenger');
+    assert.equal(parseRank('u').label, 'Unranked');
   });
 
   it('returns null for non-rank text', () => {
@@ -77,12 +81,25 @@ describe('generateMatchups', () => {
     assert.ok(signatures.size > 1, 'Expected multiple different team combinations across rerolls');
   });
 
+  it('respects lockedRole on players when assigning matchup roles', () => {
+    const withLocks = tenPlayers.map((p) =>
+      p.name === 'P1' ? { ...p, lockedRole: 'Jungle' } : p.name === 'P9' ? { ...p, lockedRole: 'Support' } : p
+    );
+    for (let i = 0; i < 10; i++) {
+      const res = generateMatchups(withLocks);
+      const jg = res.matchups.find((m) => m.role === 'Jungle');
+      const sup = res.matchups.find((m) => m.role === 'Support');
+      assert.ok(jg.blue.name === 'P1' || jg.red.name === 'P1');
+      assert.ok(sup.blue.name === 'P9' || sup.red.name === 'P9');
+    }
+  });
+
   it('formats result for chat', () => {
     const res = generateMatchups(tenPlayers);
     const text = formatForChat(res);
     assert.match(text, /TEAM DIFF/);
-    assert.match(text, /Top:/);
-    assert.match(text, /\[BLUE\]/);
-    assert.match(text, /\[RED\]/);
+    assert.match(text, /Top/);
+    assert.match(text, /PLAVI TIM/);
+    assert.match(text, /CRVENI TIM/);
   });
 });

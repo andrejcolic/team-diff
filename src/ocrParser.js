@@ -34,8 +34,9 @@ function isNoiseLine(line) {
 
 function cleanPlayerName(raw) {
   return raw
-    .replace(/[|[\]{}()<>\\/,.:;~"'`]+/g, ' ')
-    .replace(/^\s*(?:[Xx]|MM|oo|fo)\s+/g, '')
+    .replace(/[|[\]{}()<>\\/,.:;~"'`®©]+/g, ' ')
+    .replace(/^\s*\d{1,4}\s+[A-Za-z0-9®©]{1,3}\s+/g, '')
+    .replace(/^\s*(?:[Xx]|MM|oo|fo|A)\s+/g, '')
     .replace(/^\s*[-–—•:]+\s*/g, '')
     .replace(/\s*[-–—•:]+\s*$/g, '')
     .replace(/\s+/g, ' ')
@@ -144,7 +145,29 @@ function parseOcrText(rawText) {
   return players.slice(0, 10);
 }
 
+function extractRankAnchorsFromLines(lines, scale = 2) {
+  const anchors = [];
+  for (const line of lines || []) {
+    const text = (line.text || '').trim();
+    if (!text || /\(ranked\)/i.test(text) || /^w:/i.test(text)) continue;
+    const match = text.match(RANK_INLINE_REGEX);
+    if (match) {
+      const parsed = parseRank(match[0]);
+      if (parsed && line.bbox) {
+        anchors.push({
+          rank: parsed.label,
+          y0: Math.round(line.bbox.y0 / scale),
+          y1: Math.round(line.bbox.y1 / scale),
+        });
+      }
+    }
+  }
+  return anchors.slice(0, 5);
+}
+
 module.exports = {
   parseOcrText,
   parseLobbyStrips,
+  cleanPlayerName,
+  extractRankAnchorsFromLines,
 };

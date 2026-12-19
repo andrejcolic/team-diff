@@ -75,8 +75,14 @@ function parseRank(text) {
   const exact = RANK_BY_LABEL.get(cleaned.toLowerCase());
   if (exact) return exact;
 
-  // Shorthand like "G2", "E4", "D1"
-  const shortMatch = cleaned.match(/^([ibsgped])([1-4])$/i);
+  // Single-letter tier shorthands: u, m, gm, c
+  const lower = cleaned.toLowerCase();
+  if (lower === 'u') return RANK_BY_LABEL.get('unranked');
+  if (lower === 'm') return RANK_BY_LABEL.get('master');
+  if (lower === 'c') return RANK_BY_LABEL.get('challenger');
+
+  // Shorthand like "G2", "E4", "D1", "d 4"
+  const shortMatch = cleaned.match(/^([ibsgped])\s*([1-4])$/i);
   if (shortMatch) {
     const tier = SHORTHAND_TIER[shortMatch[1].toLowerCase()];
     const div = normalizeDivision(shortMatch[2]);
@@ -133,10 +139,12 @@ function generateMatchups(players, rng = Math.random) {
     .filter((p) => p && p.name && p.name.trim().length > 0)
     .map((p) => {
       const parsed = parseRank(p.rank) || { label: 'Unranked', score: 0 };
+      const lockedRole = ROLES.includes(p.lockedRole) ? p.lockedRole : null;
       return {
         name: p.name.trim(),
         rank: parsed.label,
         score: parsed.score,
+        lockedRole,
         tieBreaker: rng(),
       };
     });
@@ -185,7 +193,43 @@ function generateMatchups(players, rng = Math.random) {
   }
 
   const chosen = pool[Math.floor(rng() * pool.length)];
-  const assignedRoles = shuffle(ROLES.slice(0, pairCount), rng);
+
+  // Respect locked roles on pairs first, then assign remaining roles randomly
+  const rolePool = ROLES.slice(0, pairCount);
+  const usedRoles = new Set();
+  const assignedRoles = new Array(pairCount).fill(null);
+
+  // Shuffle pair indices so if two pairs lock the same role, priority varies on reroll
+  const pairOrder = shuffle(
+    Array.from({ length: pairCount }, (_, idx) => idx),
+    rng
+  );
+
+  for (const idx of pairOrder) {
+    const [p0, p1] = pairs[idx];
+    const locks = shuffle(
+      [p0.lockedRole, p1.lockedRole].filter((r) => r && rolePool.includes(r)),
+      rng
+    );
+    for (const lock of locks) {
+      if (!usedRoles.has(lock)) {
+        assignedRoles[idx] = lock;
+        usedRoles.add(lock);
+        break;
+      }
+    }
+  }
+
+  const remainingRoles = shuffle(
+    rolePool.filter((r) => !usedRoles.has(r)),
+    rng
+  );
+  let remIdx = 0;
+  for (let i = 0; i < pairCount; i++) {
+    if (!assignedRoles[i]) {
+      assignedRoles[i] = remainingRoles[remIdx++] || `Slot ${i + 1}`;
+    }
+  }
 
   const matchups = pairs.map(([p0, p1], i) => {
     const flip = ((chosen.mask >> i) & 1) === 1;
@@ -208,12 +252,20 @@ function generateMatchups(players, rng = Math.random) {
 }
 
 function formatForChat(result) {
-  const lines = ['=== TEAM DIFF ==='];
-  for (const m of result.matchups) {
-    lines.push(`${m.role}: [BLUE] ${m.blue.name} (${m.blue.rank}) vs ${m.red.name} (${m.red.rank}) [RED]`);
-  }
-  lines.push(`Ukupan rank skor: Blue ${result.blueTotal} | Red ${result.redTotal}`);
-  return lines.join('\n');
+  const blueLines = result.matchups.map(
+    (m) => `  ${m.role.padEnd(7)} | ${m.blue.name} (${m.blue.rank})`
+  );
+  const redLines = result.matchups.map(
+    (m) => `  ${m.role.padEnd(7)} | ${m.red.name} (${m.red.rank})`
+  );
+  return [
+    '⚔️ TEAM DIFF — CUSTOM LOBBY',
+    `🔵 PLAVI TIM (Skor: ${result.blueTotal})`,
+    ...blueLines,
+    '',
+    `🔴 CRVENI TIM (Skor: ${result.redTotal})`,
+    ...redLines,
+  ].join('\n');
 }
 
 module.exports = {
