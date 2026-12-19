@@ -141,7 +141,7 @@ function buildPlayersTable() {
 
     const nameInput = document.createElement('input');
     nameInput.type = 'text';
-    nameInput.placeholder = `Igrač ${i + 1}`;
+    nameInput.placeholder = `Player ${i + 1}`;
     nameInput.setAttribute('aria-label', `Ime igrača ${i + 1}`);
 
     const rankCell = document.createElement('div');
@@ -155,7 +155,7 @@ function buildPlayersTable() {
     rankInput.type = 'text';
     rankInput.className = 'rank-input';
     rankInput.value = 'Unranked';
-    rankInput.placeholder = 'npr. d4';
+    rankInput.placeholder = 'e.g. d4';
     rankInput.setAttribute('aria-label', `Rank igrača ${i + 1}`);
 
     const toggleBtn = document.createElement('button');
@@ -230,7 +230,7 @@ function buildPlayersTable() {
     const lockBtn = document.createElement('button');
     lockBtn.type = 'button';
     lockBtn.className = 'lock-btn';
-    lockBtn.title = 'Forsiraj poziciju pre generisanja';
+    lockBtn.title = 'Lock role before generating';
     lockBtn.textContent = 'Auto';
 
     const lockMenu = document.createElement('div');
@@ -450,7 +450,7 @@ function loadImageElement(dataUrl) {
 
 async function processImageFile(file) {
   if (!file || !file.type.startsWith('image/')) {
-    setStatus('Molim te ubaci validnu sliku (PNG ili JPG).', 'error');
+    setStatus('Please provide a valid image (PNG or JPG).', 'error');
     return;
   }
 
@@ -466,7 +466,7 @@ async function processImageFile(file) {
     previewContainer.classList.remove('hidden');
     dropPrompt.classList.add('hidden');
 
-    setStatus('Analiziram raspored lobija i čitam igrače...', 'busy');
+    setStatus('Scanning lobby layout and reading players...', 'busy');
     try {
       const img = await loadImageElement(dataUrl);
       const srcCanvas = document.createElement('canvas');
@@ -538,12 +538,12 @@ async function processImageFile(file) {
 
       setPlayers(players);
       if (players.length === 0) {
-        setStatus('Nisam uspeo da pročitam igrače — probaj jasniji screenshot ili unesi ručno.', 'error');
+        setStatus('Could not read players — try a clearer screenshot or enter manually.', 'error');
       } else {
-        setStatus(`Pročitano ${players.length} igrača. Proveri roster i klikni Generiši timove.`, 'ok');
+        setStatus(`Detected ${players.length} players. Review roster and click Generate Teams.`, 'ok');
       }
     } catch (err) {
-      setStatus(`Greška pri čitanju slike: ${err.message}`, 'error');
+      setStatus(`Error reading image: ${err.message}`, 'error');
     }
   };
   reader.readAsDataURL(file);
@@ -574,7 +574,7 @@ function swapRolesBetweenMatchups(indexA, targetRole) {
   lastResult.matchups[indexA].role = targetRole;
   lastResult.matchups.sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
   renderResult(lastResult, false);
-  setStatus(`Zamenjene pozicije: ${currentRole} ⇄ ${targetRole}.`, 'ok');
+  setStatus(`Swapped roles: ${currentRole} ⇄ ${targetRole}.`, 'ok');
 }
 
 function handlePlayerSwapClick(matchupIndex, side) {
@@ -583,14 +583,14 @@ function handlePlayerSwapClick(matchupIndex, side) {
     swapSelection = { matchupIndex, side };
     const selectedName = lastResult.matchups[matchupIndex][side].name;
     renderResult(lastResult, false);
-    setStatus(`Izabran ${selectedName} — klikni drugog igrača da ih zameniš (Esc za otkazivanje).`);
+    setStatus(`Selected ${selectedName} — click another player to swap (Esc to cancel).`);
     return;
   }
 
   if (swapSelection.matchupIndex === matchupIndex && swapSelection.side === side) {
     swapSelection = null;
     renderResult(lastResult, false);
-    setStatus('Zamena otkazana.');
+    setStatus('Swap cancelled.');
     return;
   }
 
@@ -602,7 +602,7 @@ function handlePlayerSwapClick(matchupIndex, side) {
   swapSelection = null;
   recalculateResultTotals();
   renderResult(lastResult, false);
-  setStatus(`Zamenjeni igrači: ${pA.name} ⇄ ${pB.name}.`, 'ok');
+  setStatus(`Swapped players: ${pA.name} ⇄ ${pB.name}.`, 'ok');
 }
 
 function renderResult(result, animate = true) {
@@ -616,17 +616,17 @@ function renderResult(result, animate = true) {
   const header = document.createElement('div');
   header.className = 'matchup-header-row';
   header.innerHTML = `
-    <div class="col-blue">Plavi Tim</div>
-    <div class="col-role">Pozicija</div>
-    <div class="col-red">Crveni Tim</div>
+    <div class="col-blue">Blue Team</div>
+    <div class="col-role">Role</div>
+    <div class="col-red">Red Team</div>
   `;
   teamsContainer.appendChild(header);
 
   result.matchups.forEach((m, index) => {
     const card = document.createElement('div');
-    card.className = 'matchup-card';
+    card.className = animate ? 'matchup-card champ-select-reveal' : 'matchup-card';
     if (animate) {
-      card.style.animationDelay = `${index * 35}ms`;
+      card.style.setProperty('--reveal-delay', `${index * 220}ms`);
     } else {
       card.style.animation = 'none';
     }
@@ -649,7 +649,7 @@ function renderResult(result, animate = true) {
       const swapBtn = document.createElement('button');
       swapBtn.type = 'button';
       swapBtn.className = 'swap-player-btn';
-      swapBtn.title = isSelected ? 'Otkaži zamenu' : `Zameni igrača ${player.name}`;
+      swapBtn.title = isSelected ? 'Cancel swap' : `Swap player ${player.name}`;
       swapBtn.innerHTML = SWAP_ICON;
       swapBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -671,7 +671,7 @@ function renderResult(result, animate = true) {
     const roleBtn = document.createElement('button');
     roleBtn.type = 'button';
     roleBtn.className = 'role-emblem-btn';
-    roleBtn.title = 'Klikni da zameniš poziciju sa drugim matchup-om';
+    roleBtn.title = 'Click to swap role with another matchup';
     roleBtn.innerHTML = `${ROLE_ICONS[m.role] || ''}<span>${escapeHtml(m.role)}</span>`;
 
     const roleMenu = document.createElement('div');
@@ -710,11 +710,20 @@ function renderResult(result, animate = true) {
   const bluePct = total > 0 ? (result.blueTotal / total) * 100 : 50;
 
   scoreSummary.classList.remove('hidden');
+  if (animate) {
+    scoreSummary.style.setProperty('--summary-delay', `${result.matchups.length * 220}ms`);
+    scoreSummary.classList.remove('summary-reveal');
+    void scoreSummary.offsetWidth;
+    scoreSummary.classList.add('summary-reveal');
+  } else {
+    scoreSummary.classList.remove('summary-reveal');
+    scoreSummary.style.removeProperty('--summary-delay');
+  }
   scoreSummary.innerHTML = `
     <div class="score-labels">
-      <span>Plavi tim: <span class="blue-val">${result.blueTotal}</span></span>
-      <span>Razlika: <span class="diff-val">${result.diff}</span></span>
-      <span>Crveni tim: <span class="red-val">${result.redTotal}</span></span>
+      <span>Blue team: <span class="blue-val">${result.blueTotal}</span></span>
+      <span>Diff: <span class="diff-val">${result.diff}</span></span>
+      <span>Red team: <span class="red-val">${result.redTotal}</span></span>
     </div>
     <div class="balance-track" aria-hidden="true">
       <div class="balance-fill-blue" style="width:${bluePct.toFixed(1)}%"></div>
@@ -769,7 +778,7 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && swapSelection) {
     swapSelection = null;
     if (lastResult) renderResult(lastResult, false);
-    setStatus('Zamena otkazana.');
+    setStatus('Swap cancelled.');
   } else if (e.ctrlKey && e.key === 'Enter') {
     e.preventDefault();
     generateBtn.click();
@@ -779,14 +788,14 @@ window.addEventListener('keydown', (e) => {
 generateBtn.addEventListener('click', async () => {
   const players = getPlayers().filter((p) => p.name.length > 0);
   if (players.length < 2 || players.length % 2 !== 0) {
-    setStatus('Unesi paran broj igrača (idealno 10 za 5v5).', 'error');
+    setStatus('Enter an even number of players (10 for 5v5).', 'error');
     return;
   }
   swapSelection = null;
   try {
     const result = await window.teamDiff.generateMatchups(players);
     renderResult(result, true);
-    setStatus('Timovi i role-ovi su spremni. Klikni na rolu ili ⇄ za ručne izmene.', 'ok');
+    setStatus('Teams and roles ready. Click a role or ⇄ to adjust manually.', 'ok');
   } catch (err) {
     setStatus(err.message, 'error');
   }
@@ -802,14 +811,14 @@ flipTeamsBtn.addEventListener('click', () => {
   swapSelection = null;
   recalculateResultTotals();
   renderResult(lastResult, false);
-  setStatus('Plavi i Crveni tim su zamenili strane.', 'ok');
+  setStatus('Blue and Red teams swapped sides.', 'ok');
 });
 
 copyBtn.addEventListener('click', async () => {
   if (!lastResult) return;
   await window.teamDiff.copyChat(lastResult);
-  copyBtnLabel.textContent = 'Kopirano!';
-  setStatus('Kopirano u clipboard — nalepi u LoL chat ili Discord.', 'ok');
+  copyBtnLabel.textContent = 'Copied!';
+  setStatus('Copied to clipboard — paste into LoL chat or Discord.', 'ok');
   setTimeout(() => {
     copyBtnLabel.textContent = 'Copy';
   }, 1800);
@@ -821,7 +830,7 @@ sortBtn.addEventListener('click', () => {
   if (filled.length === 0) return;
   filled.sort((a, b) => (rankScoreMap.get(b.rank) || 0) - (rankScoreMap.get(a.rank) || 0));
   setPlayers(filled);
-  setStatus('Roster sortiran od najvišeg do najnižeg ranka.', 'ok');
+  setStatus('Roster sorted from highest to lowest rank.', 'ok');
 });
 
 demoBtn.addEventListener('click', () => {
@@ -837,7 +846,7 @@ demoBtn.addEventListener('click', () => {
     { name: 'JeDeMpApUcE', rank: 'Diamond IV' },
     { name: 'Mangulica', rank: 'Diamond II' },
   ]);
-  setStatus('Ubačen primer od 10 igrača. Klikni Generiši timove.', 'ok');
+  setStatus('Loaded 10 sample players. Click Generate Teams.', 'ok');
 });
 
 clearBtn.addEventListener('click', () => {
@@ -853,16 +862,16 @@ clearBtn.addEventListener('click', () => {
         <path d="M32 14L48 32L32 50L16 32L32 14Z" stroke="#785A28" stroke-width="1" stroke-dasharray="3 3"/>
         <path d="M22 32H42M32 22V42" stroke="#C8AA6E" stroke-width="1.5" stroke-linecap="round"/>
       </svg>
-      <p class="empty-title">Čeka se Draft</p>
-      <p class="empty-desc">Ubaci screenshot lobija sa leve strane i klikni <strong>Generiši timove</strong>. Igrači se poređaju po ranku u 5 matchup parova, razdvoje u suprotne timove i dobiju nasumične role.</p>
+      <p class="empty-title">Waiting for Draft</p>
+      <p class="empty-desc">Drop a lobby screenshot on the left and click <strong>Generate Teams</strong>.</p>
     </div>
   `;
   scoreSummary.classList.add('hidden');
   copyBtn.disabled = true;
   flipTeamsBtn.disabled = true;
-  generateBtnLabel.textContent = 'Generiši timove';
+  generateBtnLabel.textContent = 'Generate Teams';
   lastResult = null;
-  setStatus('Očišćeno — spreman za novi screenshot.');
+  setStatus('Cleared — ready for a new screenshot.');
 });
 
 (async () => {

@@ -292,7 +292,7 @@ pub fn generate_matchups(players: Vec<PlayerInput>) -> Result<MatchupResult, Str
         .collect();
 
     if valid.len() < 2 || valid.len() % 2 != 0 {
-        return Err("Potreban je paran broj igrača (npr. 10 za 5v5).".to_string());
+        return Err("An even number of players is required (e.g. 10 for 5v5).".to_string());
     }
 
     valid.sort_by(|a, b| {
@@ -434,12 +434,12 @@ pub fn generate_matchups(players: Vec<PlayerInput>) -> Result<MatchupResult, Str
 pub fn format_for_chat(result: &MatchupResult) -> String {
     let mut lines = Vec::new();
     lines.push("⚔️ TEAM DIFF — CUSTOM LOBBY".to_string());
-    lines.push(format!("🔵 PLAVI TIM (Skor: {})", result.blue_total));
+    lines.push(format!("🔵 BLUE TEAM (Score: {})", result.blue_total));
     for m in &result.matchups {
         lines.push(format!("  {:<7} | {} ({})", m.role, m.blue.name, m.blue.rank));
     }
     lines.push(String::new());
-    lines.push(format!("🔴 CRVENI TIM (Skor: {})", result.red_total));
+    lines.push(format!("🔴 RED TEAM (Score: {})", result.red_total));
     for m in &result.matchups {
         lines.push(format!("  {:<7} | {} ({})", m.role, m.red.name, m.red.rank));
     }

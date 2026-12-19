@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sr">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -23,8 +23,8 @@
         </div>
       </div>
       <div class="header-actions">
-        <button id="demoBtn" class="btn btn-ghost" title="Popuni primerom od 10 igrača">Primer (10)</button>
-        <button id="clearBtn" class="btn btn-ghost">Obriši sve</button>
+        <button id="demoBtn" class="btn btn-ghost" title="Fill with 10 sample players">Sample (10)</button>
+        <button id="clearBtn" class="btn btn-ghost">Clear all</button>
       </div>
     </header>
 
@@ -33,28 +33,28 @@
         <div class="panel-corner tl" aria-hidden="true"></div>
         <div class="panel-corner br" aria-hidden="true"></div>
 
-        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Nalepi ili izaberi screenshot lobija">
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Paste or choose lobby screenshot">
           <input type="file" id="fileInput" accept="image/*" hidden />
           <div id="dropPrompt" class="drop-prompt">
             <svg class="drop-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
               <circle cx="12" cy="13" r="3.5"/>
             </svg>
-            <div class="drop-title">Nalepi screenshot <kbd>Ctrl+V</kbd></div>
-            <div class="drop-hint">ili prevuci sliku / klikni za izbor fajla</div>
+            <div class="drop-title">Paste screenshot <kbd>Ctrl+V</kbd></div>
+            <div class="drop-hint">or drag &amp; drop / click to browse</div>
           </div>
           <div id="previewContainer" class="preview-container hidden"></div>
         </div>
 
         <div id="statusBar" class="status-bar" role="status" aria-live="polite">
           <span class="status-dot" aria-hidden="true"></span>
-          <span id="statusText">Spreman — nalepi screenshot lobija ili unesi igrače.</span>
+          <span id="statusText">Ready — paste a lobby screenshot or enter players.</span>
         </div>
 
         <div class="players-header">
-          <h2>Roster Lobija</h2>
+          <h2>Lobby Roster</h2>
           <div class="players-header-right">
-            <button id="sortBtn" class="btn btn-mini" title="Poređaj igrače od najvišeg do najnižeg ranka">Sortiraj po ranku</button>
+            <button id="sortBtn" class="btn btn-mini" title="Sort players from highest to lowest rank">Sort by rank</button>
           </div>
         </div>
 
@@ -66,9 +66,9 @@
         <div class="panel-corner br" aria-hidden="true"></div>
 
         <div class="results-header">
-          <h2>Raspored Timova &amp; Role-ova</h2>
+          <h2>Matchups</h2>
           <div class="results-actions">
-            <button id="generateBtn" class="btn btn-primary" title="Generiši ili rerolluj timove (Ctrl+Enter)">
+            <button id="generateBtn" class="btn btn-primary" title="Generate or reroll teams (Ctrl+Enter)">
               <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="16 3 21 3 21 8"/>
                 <line x1="4" y1="20" x2="21" y2="3"/>
@@ -76,16 +76,16 @@
                 <line x1="15" y1="15" x2="21" y2="21"/>
                 <line x1="4" y1="4" x2="9" y2="9"/>
               </svg>
-              <span id="generateBtnLabel">Generiši timove</span>
+              <span id="generateBtnLabel">Generate Teams</span>
             </button>
-            <button id="flipTeamsBtn" class="btn btn-secondary" disabled title="Zameni Plavi i Crveni tim">
+            <button id="flipTeamsBtn" class="btn btn-secondary" disabled title="Swap Blue and Red teams">
               <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="17 1 21 5 17 9"/>
                 <path d="M3 11V9a4 4 0 0 1 4-4h14"/>
                 <polyline points="7 23 3 19 7 15"/>
                 <path d="M21 13v2a4 4 0 0 1-4 4H3"/>
               </svg>
-              <span>Zameni strane</span>
+              <span>Swap sides</span>
             </button>
             <button id="copyBtn" class="btn btn-secondary" disabled>
               <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -104,8 +104,8 @@
               <path d="M32 14L48 32L32 50L16 32L32 14Z" stroke="#785A28" stroke-width="1" stroke-dasharray="3 3"/>
               <path d="M22 32H42M32 22V42" stroke="#C8AA6E" stroke-width="1.5" stroke-linecap="round"/>
             </svg>
-            <p class="empty-title">Čeka se Draft</p>
-            <p class="empty-desc">Ubaci screenshot lobija sa leve strane i klikni <strong>Generiši timove</strong>. Igrači se poređaju po ranku u 5 matchup parova, razdvoje u suprotne timove i dobiju nasumične role.</p>
+            <p class="empty-title">Waiting for Draft</p>
+            <p class="empty-desc">Drop a lobby screenshot on the left and click <strong>Generate Teams</strong>.</p>
           </div>
         </div>
 
