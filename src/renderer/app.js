@@ -116,11 +116,53 @@ function closeAllMenus(except = null) {
   });
 }
 
+function openFloatingMenu(menu, anchorEl, { align = 'left', matchWidth = false, gap = 2 } = {}) {
+  closeAllMenus(menu);
+  menu.classList.remove('hidden');
+
+  const anchorRect = anchorEl.getBoundingClientRect();
+  if (matchWidth) {
+    menu.style.width = `${anchorRect.width}px`;
+  }
+
+  const menuRect = menu.getBoundingClientRect();
+  const pad = 8;
+  const spaceBelow = window.innerHeight - anchorRect.bottom - gap - pad;
+  const spaceAbove = anchorRect.top - gap - pad;
+
+  const top = (spaceBelow >= menuRect.height || spaceBelow >= spaceAbove)
+    ? anchorRect.bottom + gap
+    : Math.max(pad, anchorRect.top - menuRect.height - gap);
+
+  let left = anchorRect.left;
+  if (align === 'right') {
+    left = anchorRect.right - menuRect.width;
+  } else if (align === 'center') {
+    left = anchorRect.left + (anchorRect.width - menuRect.width) / 2;
+  }
+  left = Math.max(pad, Math.min(left, window.innerWidth - menuRect.width - pad));
+
+  menu.style.top = `${Math.round(top)}px`;
+  menu.style.left = `${Math.round(left)}px`;
+}
+
+function toggleFloatingMenu(menu, anchorEl, options) {
+  if (menu.classList.contains('hidden')) {
+    openFloatingMenu(menu, anchorEl, options);
+  } else {
+    menu.classList.add('hidden');
+  }
+}
+
 document.addEventListener('mousedown', (e) => {
   if (!e.target.closest('.rank-cell, .lock-cell, .role-cell')) {
     closeAllMenus();
   }
 });
+
+playersList.addEventListener('scroll', () => closeAllMenus(), { passive: true });
+teamsContainer.addEventListener('scroll', () => closeAllMenus(), { passive: true });
+window.addEventListener('resize', () => closeAllMenus(), { passive: true });
 
 function setStatus(message, type = '') {
   statusText.textContent = message;
@@ -199,8 +241,7 @@ function buildPlayersTable() {
         rankInput.blur();
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
-        closeAllMenus(menu);
-        menu.classList.remove('hidden');
+        openFloatingMenu(menu, rankCell, { align: 'left', matchWidth: true, gap: 2 });
       } else if (e.key === 'Escape') {
         menu.classList.add('hidden');
       }
@@ -212,9 +253,7 @@ function buildPlayersTable() {
 
     toggleBtn.addEventListener('mousedown', (e) => {
       e.preventDefault();
-      const willOpen = menu.classList.contains('hidden');
-      closeAllMenus(menu);
-      menu.classList.toggle('hidden', !willOpen);
+      toggleFloatingMenu(menu, rankCell, { align: 'left', matchWidth: true, gap: 2 });
     });
 
     rankCell.appendChild(tierDot);
@@ -225,6 +264,10 @@ function buildPlayersTable() {
     // Role Lock cell
     const lockCell = document.createElement('div');
     lockCell.className = 'lock-cell';
+
+    const assignedBadge = document.createElement('span');
+    assignedBadge.className = 'assigned-badge hidden';
+    assignedBadge.setAttribute('aria-hidden', 'true');
 
     let currentLock = null;
     const lockBtn = document.createElement('button');
@@ -273,9 +316,7 @@ function buildPlayersTable() {
 
     lockBtn.addEventListener('mousedown', (e) => {
       e.preventDefault();
-      const willOpen = lockMenu.classList.contains('hidden');
-      closeAllMenus(lockMenu);
-      lockMenu.classList.toggle('hidden', !willOpen);
+      toggleFloatingMenu(lockMenu, lockCell, { align: 'right', gap: 2 });
     });
 
     lockCell.appendChild(lockBtn);
@@ -283,14 +324,17 @@ function buildPlayersTable() {
 
     row.appendChild(idx);
     row.appendChild(nameInput);
+    row.appendChild(assignedBadge);
     row.appendChild(rankCell);
     row.appendChild(lockCell);
     playersList.appendChild(row);
 
     playerRows.push({
+      row,
       nameInput,
       rankInput,
       tierDot,
+      assignedBadge,
       applyRank,
       commitTypedRank,
       applyLock,
@@ -299,7 +343,61 @@ function buildPlayersTable() {
   }
 }
 
+function clearPlayerAssignments() {
+  for (const r of playerRows) {
+    r.row.classList.remove('has-assignment');
+    r.assignedBadge.className = 'assigned-badge hidden';
+    r.assignedBadge.innerHTML = '';
+    r.assignedBadge.removeAttribute('title');
+    r.assignedBadge.style.removeProperty('--reveal-delay');
+  }
+}
+
+function updatePlayerAssignments(result, animate) {
+  clearPlayerAssignments();
+  if (!result || !Array.isArray(result.matchups)) return;
+
+  const usedRows = new Set();
+  const findRowForName = (name) => {
+    const target = (name || '').trim();
+    for (let i = 0; i < playerRows.length; i++) {
+      if (!usedRows.has(i) && playerRows[i].nameInput.value.trim() === target) {
+        usedRows.add(i);
+        return playerRows[i];
+      }
+    }
+    return null;
+  };
+
+  result.matchups.forEach((m, index) => {
+    const delay = `${index * 220}ms`;
+    for (const side of ['blue', 'red']) {
+      const player = m[side];
+      if (!player) continue;
+      const rowObj = findRowForName(player.name);
+      if (!rowObj) continue;
+
+      const isBlue = side === 'blue';
+      const sideLabel = isBlue ? 'Blue (Left)' : 'Red (Right)';
+      const arrow = '<span class="side-arrow">' + (isBlue ? '◀' : '▶') + '</span>';
+      const icon = ROLE_ICONS[m.role] || '';
+
+      rowObj.row.classList.add('has-assignment');
+      rowObj.assignedBadge.className = `assigned-badge ${side}`;
+      rowObj.assignedBadge.title = `${sideLabel} — ${m.role}`;
+      rowObj.assignedBadge.innerHTML = isBlue ? `${arrow}${icon}` : `${icon}${arrow}`;
+
+      if (animate) {
+        rowObj.assignedBadge.style.setProperty('--reveal-delay', delay);
+        void rowObj.assignedBadge.offsetWidth;
+        rowObj.assignedBadge.classList.add('reveal');
+      }
+    }
+  });
+}
+
 function setPlayers(players) {
+  clearPlayerAssignments();
   for (let i = 0; i < 10; i++) {
     const p = players[i];
     const rank = p && p.rank ? p.rank : 'Unranked';
@@ -612,6 +710,7 @@ function renderResult(result, animate = true) {
   generateBtnLabel.textContent = 'Reroll';
 
   teamsContainer.innerHTML = '';
+  updatePlayerAssignments(result, animate);
 
   const header = document.createElement('div');
   header.className = 'matchup-header-row';
@@ -692,9 +791,7 @@ function renderResult(result, animate = true) {
 
     roleBtn.addEventListener('mousedown', (e) => {
       e.preventDefault();
-      const willOpen = roleMenu.classList.contains('hidden');
-      closeAllMenus(roleMenu);
-      roleMenu.classList.toggle('hidden', !willOpen);
+      toggleFloatingMenu(roleMenu, roleCell, { align: 'center', gap: 4 });
     });
 
     roleCell.appendChild(roleBtn);

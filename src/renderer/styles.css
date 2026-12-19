@@ -349,6 +349,68 @@ body {
   align-items: center;
 }
 
+.player-row.has-assignment {
+  grid-template-columns: 20px 1fr 38px 136px 76px;
+}
+
+.assigned-badge {
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 4px;
+  border: 1px solid var(--brass-hairline);
+  background: var(--bg-recessed);
+  font-size: 9px;
+  line-height: 1;
+  user-select: none;
+}
+
+.assigned-badge.hidden {
+  display: none;
+}
+
+.assigned-badge.blue {
+  color: var(--blue-side);
+  border-color: rgba(10, 200, 185, 0.35);
+  border-left: 2.5px solid var(--blue-side);
+  background: rgba(10, 200, 185, 0.1);
+}
+
+.assigned-badge.red {
+  color: var(--red-side);
+  border-color: rgba(232, 64, 87, 0.35);
+  border-right: 2.5px solid var(--red-side);
+  background: rgba(232, 64, 87, 0.1);
+}
+
+.assigned-badge svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.assigned-badge .side-arrow {
+  font-size: 8px;
+  opacity: 0.85;
+}
+
+.assigned-badge.reveal {
+  animation: badgeReveal 340ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms) backwards;
+}
+
+@keyframes badgeReveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 .lock-cell {
   position: relative;
 }
@@ -389,14 +451,12 @@ body {
 }
 
 .lock-menu {
-  position: absolute;
-  top: calc(100% + 2px);
-  right: 0;
+  position: fixed;
   width: 126px;
   background: var(--bg-surface);
   border: 1px solid var(--brass-muted);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.72);
-  z-index: 60;
+  z-index: 120;
 }
 
 .lock-option {
@@ -494,16 +554,13 @@ input[type='text'] {
 }
 
 .rank-menu {
-  position: absolute;
-  top: calc(100% + 2px);
-  left: 0;
-  right: 0;
+  position: fixed;
   max-height: 210px;
   overflow-y: auto;
   background: var(--bg-surface);
   border: 1px solid var(--brass-muted);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
-  z-index: 50;
+  z-index: 120;
 }
 
 .rank-option {
@@ -913,15 +970,12 @@ input[type='text']:focus {
 }
 
 .role-swap-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 50%;
-  transform: translateX(-50%);
+  position: fixed;
   width: 138px;
   background: var(--bg-surface);
   border: 1px solid var(--brass);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.78);
-  z-index: 70;
+  z-index: 120;
 }
 
 .role-swap-option {
